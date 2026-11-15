@@ -6,9 +6,9 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: Optional[str] = None
     ANTHROPIC_API_KEY: Optional[str] = None
     AUTOMATION_API_KEY: Optional[str] = "kronik-admin-123"
-    # Automated publishing pace: run every 10 minutes, up to 2 articles per batch
-    ARTICLE_INTERVAL_MINUTES: int = 10
-    ARTICLES_PER_RUN: int = 2
+    # Automated publishing pace: 1 top-trend article every 30 minutes (~48 articles/day, matching X 50/day limit)
+    ARTICLE_INTERVAL_MINUTES: int = 30
+    ARTICLES_PER_RUN: int = 1
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
