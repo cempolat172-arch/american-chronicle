@@ -189,16 +189,13 @@ router = APIRouter(tags=["frontend"])
 
 templates = Jinja2Templates(directory="app/templates")
 
-@router.get("/img/{slug}.jpg")
-def article_image(slug: str, db: Session = Depends(get_db)):
-    """Serves the stored cover image; if not yet cached, fetches & caches a unique 1200x675 image on-demand."""
-    from fastapi.responses import RedirectResponse
+def _get_or_fetch_article_image(slug: str, db: Session):
+    """Returns (image_bytes, media_type, fallback_url) from DB or on-demand upstream fetch."""
     from app.models import ArticleImage
     from app.services.images import _compress
     img = db.get(ArticleImage, slug)
     if img:
-        return Response(content=img.data, media_type=img.content_type,
-                        headers={"Cache-Control": "public, max-age=2592000, immutable"})
+        return img.data, img.content_type, None
     article = db.query(NewsArticle).filter(NewsArticle.slug == slug).first()
     target_url = (article.image_url if article and article.image_url else None) or f"https://picsum.photos/seed/{slug}/1200/675"
     try:
@@ -213,11 +210,35 @@ def article_image(slug: str, db: Session = Depends(get_db)):
                     db.commit()
                 except Exception:
                     db.rollback()
-                return Response(content=data, media_type="image/jpeg",
-                                headers={"Cache-Control": "public, max-age=2592000, immutable"})
+                return data, "image/jpeg", None
     except Exception as e:
         logger.warning(f"On-demand image fetch failed for {slug}: {e}")
-    return RedirectResponse(target_url, status_code=302,
+    return None, None, target_url
+
+
+@router.get("/img/{slug}.jpg")
+def article_image(slug: str, db: Session = Depends(get_db)):
+    """Serves the stored cover image; if not yet cached, fetches & caches a unique 1200x675 image on-demand."""
+    from fastapi.responses import RedirectResponse
+    data, media_type, fallback_url = _get_or_fetch_article_image(slug, db)
+    if data:
+        return Response(content=data, media_type=media_type,
+                        headers={"Cache-Control": "public, max-age=2592000, immutable"})
+    return RedirectResponse(fallback_url, status_code=302,
+                            headers={"Cache-Control": "public, max-age=300"})
+
+
+@router.get("/social-img/{slug}.jpg")
+def social_article_image(slug: str, db: Session = Depends(get_db)):
+    """Serves the branded 'BREAKING | THEUSCHRONICLE.COM' image for X/RSS social sharing."""
+    from fastapi.responses import RedirectResponse
+    from app.services.images import add_social_banner
+    data, _, fallback_url = _get_or_fetch_article_image(slug, db)
+    if data:
+        branded = add_social_banner(data)
+        return Response(content=branded, media_type="image/jpeg",
+                        headers={"Cache-Control": "public, max-age=86400"})
+    return RedirectResponse(fallback_url, status_code=302,
                             headers={"Cache-Control": "public, max-age=300"})
 
 
@@ -368,6 +389,20 @@ def read_article(request: Request, slug: str, db: Session = Depends(get_db)):
     if not article:
         raise HTTPException(status_code=404, detail="Article not found")
 
+    faq_items = []
+    parts = re.split(r"##\s+Frequently Asked Questions", article.content or "", flags=re.I)
+    if len(parts) > 1:
+        pattern = r"(?:^|\n)(?:###\s+|\*\*)([^\n*?]+\?)(?:\*\*)?[ \t]*\n+([^\n#]+)"
+        source_text = parts[-1]
+    else:
+        pattern = r"###\s+([^\n?]+\?)\s*\n+([^\n#]+)"
+        source_text = article.content or ""
+    for m in re.finditer(pattern, source_text):
+        q_text = m.group(1).strip()
+        a_text = re.sub(r"[*_`]", "", m.group(2).strip())
+        if q_text and a_text:
+            faq_items.append({"q": q_text, "a": a_text})
+
     related, latest = related_and_latest(db, article)
     return templates.TemplateResponse(
         request,
@@ -375,6 +410,7 @@ def read_article(request: Request, slug: str, db: Session = Depends(get_db)):
         {
             "article": article,
             "content_html": render_markdown(article.content),
+            "faq_items": faq_items[:5],
             "related": related,
             "latest": latest,
             "live_trends": get_live_trends(), "trend_links": build_trend_links(db)
@@ -446,10 +482,11 @@ def get_latest_breaking(db: Session = Depends(get_db)):
 
 
 @router.get("/feed.xml")
-def generate_rss_feed(db: Session = Depends(get_db)):
+def generate_rss_feed(request: Request, db: Session = Depends(get_db)):
     """
     Generates a standard RSS 2.0 feed required for Google News Publisher Center approval.
     """
+    is_google = "google" in (request.headers.get("user-agent") or "").lower()
     articles = db.query(NewsArticle).order_by(NewsArticle.published_at.desc()).limit(50).all()
     
     base_url = "https://theuschronicle.com"
@@ -471,14 +508,20 @@ def generate_rss_feed(db: Session = Depends(get_db)):
         pub_date = article.published_at if article.published_at else datetime.now(timezone.utc)
         rfc2822_date = format_datetime(pub_date)
         
+        raw_title = article.title or ""
+        if not is_google and "theuschronicle" not in raw_title.lower():
+            raw_title = f"{raw_title} — TheUSChronicle .com"
+        safe_title = raw_title.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        safe_desc = (article.seo_description or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
         xml_content += '    <item>\n'
-        xml_content += f'      <title>{article.title.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")}</title>\n'
+        xml_content += f'      <title>{safe_title}</title>\n'
         xml_content += f'      <link>{base_url}/article/{article.slug}</link>\n'
         xml_content += f'      <guid isPermaLink="true">{base_url}/article/{article.slug}</guid>\n'
         xml_content += f'      <pubDate>{rfc2822_date}</pubDate>\n'
-        xml_content += f'      <description>{article.seo_description.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")}</description>\n'
+        xml_content += f'      <description>{safe_desc}</description>\n'
         
-        image = f"https://theuschronicle.com/img/{article.slug}.jpg"
+        image = f"{base_url}/img/{article.slug}.jpg" if is_google else f"{base_url}/social-img/{article.slug}.jpg"
         xml_content += f'      <media:content url="{image}" medium="image" />\n'
         
         # Add RSS categories for dlvr.it auto-hashtagging and Google News / Bing categorization

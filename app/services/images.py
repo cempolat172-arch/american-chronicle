@@ -39,6 +39,34 @@ def _compress(data: bytes) -> bytes:
         return data
 
 
+def add_social_banner(data: bytes) -> bytes:
+    """Overlays a clean 'BREAKING | THEUSCHRONICLE.COM' badge at top-left for social/RSS image sharing."""
+    if not Image:
+        return data
+    try:
+        from PIL import ImageDraw, ImageFont
+        img = Image.open(io.BytesIO(data)).convert("RGB")
+        draw = ImageDraw.Draw(img)
+        try:
+            font_bold = ImageFont.load_default(size=24)
+        except TypeError:
+            font_bold = ImageFont.load_default()
+        # Top-left badge (avoids bottom-right where dlvr.it places its QR code)
+        x0, y0, h = 24, 24, 48
+        w_left, w_right = 165, 345
+        draw.rectangle([x0, y0, x0 + w_left, y0 + h], fill=(185, 28, 28))
+        draw.rectangle([x0 + w_left, y0, x0 + w_left + w_right, y0 + h], fill=(15, 23, 42))
+        draw.rectangle([x0, y0 + h - 3, x0 + w_left + w_right, y0 + h], fill=(220, 38, 38))
+        draw.text((x0 + 18, y0 + 11), "BREAKING", fill=(255, 255, 255), font=font_bold)
+        draw.text((x0 + w_left + 18, y0 + 11), "THEUSCHRONICLE.COM", fill=(255, 255, 255), font=font_bold)
+        out = io.BytesIO()
+        img.save(out, "JPEG", quality=82, optimize=True, progressive=True)
+        return out.getvalue()
+    except Exception as e:
+        logger.warning(f"Social banner overlay failed: {e}")
+        return data
+
+
 def migrate_images_v2():
     """One-time: switch all cover images to 1200x675 and regenerate them (runs once, tracked in app_state)."""
     from sqlalchemy import text
