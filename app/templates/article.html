@@ -28,8 +28,13 @@
     <meta property="og:description" content="{{ article.seo_description }}">
     <meta property="og:url" content="https://theuschronicle.com/article/{{ article.slug }}">
     <meta property="og:site_name" content="The American Chronicle">
-    <meta property="article:published_time" content="{{ article.published_at.strftime('%Y-%m-%dT%H:%M:%S+00:00') if article.published_at else article.created_at.strftime('%Y-%m-%dT%H:%M:%S+00:00') }}">
-    <meta property="article:modified_time" content="{{ article.created_at.strftime('%Y-%m-%dT%H:%M:%S+00:00') }}">
+    {% set _pub_dt = article.published_at or article.created_at %}
+    {% set _mod_dt = article.created_at or article.published_at %}
+    {% set _pub_iso = _pub_dt.strftime('%Y-%m-%dT%H:%M:%S+00:00') if _pub_dt else '2026-11-15T00:00:00+00:00' %}
+    {% set _mod_iso = _mod_dt.strftime('%Y-%m-%dT%H:%M:%S+00:00') if _mod_dt else _pub_iso %}
+    {% set _pub_human = _pub_dt.strftime('%B %d, %Y') if _pub_dt else 'November 15, 2026' %}
+    <meta property="article:published_time" content="{{ _pub_iso }}">
+    <meta property="article:modified_time" content="{{ _mod_iso }}">
     <meta property="og:image" content="https://theuschronicle.com/img/{{ article.slug }}.jpg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="675">
@@ -53,8 +58,8 @@
       "image": [
         "https://theuschronicle.com/img/{{ article.slug }}.jpg"
       ],
-      "datePublished": "{{ article.published_at.strftime('%Y-%m-%dT%H:%M:%S+00:00') if article.published_at else article.created_at.strftime('%Y-%m-%dT%H:%M:%S+00:00') }}",
-      "dateModified": "{{ article.created_at.strftime('%Y-%m-%dT%H:%M:%S+00:00') }}",
+      "datePublished": "{{ _pub_iso }}",
+      "dateModified": "{{ _mod_iso }}",
       "author": {
         "@type": "Organization",
         "name": "Chronicle Staff",
@@ -237,7 +242,7 @@
                 <div class="flex items-center justify-center gap-4 text-xs font-sans uppercase tracking-widest text-gray-600 border-t border-b border-gray-300 py-3">
                     <a href="/about" class="font-bold text-black hover:underline">By The American Chronicle Staff</a>
                     <span>|</span>
-                    <span>{{ article.published_at.strftime('%B %d, %Y') if article.published_at else article.created_at.strftime('%B %d, %Y') }}</span>
+                    <span>{{ _pub_human }}</span>
                     <span>|</span>
                     <a href="#disqus_thread" data-disqus-identifier="article-{{ article.id }}" class="hover:text-black hover:underline text-blue-700 font-bold">Comments</a>
                 </div>

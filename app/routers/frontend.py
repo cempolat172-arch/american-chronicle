@@ -15,6 +15,8 @@ logger = logging.getLogger(__name__)
 
 _cached_trends = None
 _cached_trends_time = 0
+_cached_trend_links = None
+_cached_trend_links_time = 0
 
 # Fallback = real Google Trends US searches (Nov 15, 2026), used if the live feed is unreachable
 BASELINE_TRENDS = [
@@ -120,7 +122,11 @@ def get_live_trends():
 
 def build_trend_links(db: Session, trends=None):
     """Each trend links to our newest matching article (internal linking for SEO), else to site search."""
+    global _cached_trend_links, _cached_trend_links_time
+    if trends is None and _cached_trend_links and (time.time() - _cached_trend_links_time < 600):
+        return _cached_trend_links
     from sqlalchemy import or_
+    from sqlalchemy.orm import defer
     import urllib.parse
     links = []
     for term in (trends if trends is not None else get_live_trends()):
@@ -132,13 +138,16 @@ def build_trend_links(db: Session, trends=None):
             words = [w for w in re.findall(r"[\w']+", term.lower()) if len(w) > 2 and w not in ("vs", "the", "and")]
             if words:
                 conds = [or_(NewsArticle.title.ilike(f"%{w}%"), NewsArticle.keywords.ilike(f"%{w}%")) for w in words]
-                article = (db.query(NewsArticle).filter(and_(*conds))
+                article = (db.query(NewsArticle).options(defer(NewsArticle.content)).filter(and_(*conds))
                            .order_by(NewsArticle.published_at.desc()).first())
         except Exception as e:
             logger.warning(f"Trend link lookup failed for '{term}': {e}")
         url = f"/article/{article.slug}" if article else f"/search?q={urllib.parse.quote(term)}"
         links.append({"term": term, "url": url, "has_article": bool(article),
                       "title": article.title if article else None})
+    if trends is None:
+        _cached_trend_links = links
+        _cached_trend_links_time = time.time()
     return links
 
 
@@ -171,8 +180,10 @@ def _words(text_value: str) -> set:
 
 
 def related_and_latest(db: Session, article, n_related: int = 4, n_latest: int = 5):
-    recent = (db.query(NewsArticle).filter(NewsArticle.id != article.id)
-              .order_by(NewsArticle.published_at.desc()).limit(120).all())
+    from sqlalchemy.orm import defer
+    recent = (db.query(NewsArticle).options(defer(NewsArticle.content))
+              .filter(NewsArticle.id != article.id)
+              .order_by(NewsArticle.published_at.desc()).limit(45).all())
     me = _words(f"{article.title} {article.keywords or ''}")
     scored = []
     for a in recent:
