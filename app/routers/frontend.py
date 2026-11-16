@@ -18,16 +18,16 @@ _cached_trends_time = 0
 _cached_trend_links = None
 _cached_trend_links_time = 0
 
-# Fallback = real Google Trends US searches (Nov 15, 2026), used if the live feed is unreachable
+# Fallback = real Google Trends US searches (Nov 16, 2026), used if the live feed is unreachable
 BASELINE_TRENDS = [
+    "ula vulcan rocket failure amazon satellites",
+    "gm ev brake recall cadillac lyriq blazer ev",
+    "nasa voyager 1 one light day milestone",
+    "mauricio pochettino manchester united usmnt",
+    "honda stop start engine nhtsa investigation",
+    "faa nationwide ground stop flight delays",
+    "bmw park outside fire recall 720000 vehicles",
     "spacex starship flight 15 tower catch",
-    "us loses measles elimination status cdc",
-    "uber driver data breach license leak",
-    "toyota tundra camshaft engine recall",
-    "bmw park outside recall 721000 vehicles",
-    "faa ground stop flights grounded",
-    "east potomac park golf course judge blocks",
-    "nfl week 11 sunday football injury report",
 ]
 TRENDS_RSS_URL = "https://trends.google.com/trending/rss?geo=US"
 MAX_TRENDS = 10

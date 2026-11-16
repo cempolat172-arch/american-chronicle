@@ -10,19 +10,7 @@ logger = logging.getLogger(__name__)
 RSS_FEEDS = [
     # US Top Stories
     "https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en",
-    
-    # Hollywood Skandalları (Only last 24 hours)
-    "https://news.google.com/rss/search?q=celebrity+scandal+OR+hollywood+drama+OR+gossip+when:1d&hl=en-US&gl=US&ceid=US:en",
-    
-    # Astroloji (Only last 24 hours)
-    "https://news.google.com/rss/search?q=astrology+OR+zodiac+OR+horoscope+when:1d&hl=en-US&gl=US&ceid=US:en",
-    
-    # UFO, Tuhaf Olaylar (Only last 24 hours)
-    "https://news.google.com/rss/search?q=weird+news+OR+UFO+OR+bizarre+OR+conspiracy+when:1d&hl=en-US&gl=US&ceid=US:en",
-    
-    # Viral Olaylar (Only last 24 hours)
-    "https://news.google.com/rss/search?q=viral+OR+trending+OR+drama+when:1d&hl=en-US&gl=US&ceid=US:en",
-    
+
     # US Sports News (Only last 24 hours)
     "https://news.google.com/rss/search?q=sports+OR+nba+OR+nfl+OR+basketball+OR+football+when:1d&hl=en-US&gl=US&ceid=US:en",
     
@@ -44,6 +32,9 @@ RSS_FEEDS = [
     "https://feeds.nbcnews.com/nbcnews/public/news",
     "https://abcnews.go.com/abcnews/topstories",
     "https://moxie.foxnews.com/google-publisher/latest.xml",
+    "https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml",
+    "https://techcrunch.com/feed/",
+    "https://www.theverge.com/rss/index.xml",
     "https://www.espn.com/espn/rss/news",
     "https://www.cbssports.com/rss/headlines/",
 ]
@@ -121,12 +112,24 @@ async def collect_news() -> list[dict]:
             for idx, parsed in enumerate(results):
                 is_trend_feed = idx < len(trend_feeds)
                 trend_term = trend_feeds[idx][0] if is_trend_feed else None
+                feed_url = all_urls[idx]
                 if isinstance(parsed, Exception):
                     logger.error(f"Exception raised during feed fetch: {parsed}")
                     continue
                 if not parsed or not hasattr(parsed, 'entries'):
                     continue
-                
+
+                # Aggregate multiple headlines for Google News feeds so 0-word redirect links still have factual context
+                corroborating_block = ""
+                if is_trend_feed or "news.google.com" in feed_url:
+                    top_headlines = [
+                        e.get("title", "").strip()
+                        for e in parsed.entries[:8]
+                        if e.get("title", "").strip()
+                    ]
+                    if top_headlines:
+                        corroborating_block = " Corroborating live headlines: " + " | ".join(top_headlines)
+
                 # Take top 2 stories per live trend feed so we don't flood the queue with one topic
                 entries = parsed.entries[:2] if is_trend_feed else parsed.entries
                 for entry in entries:
@@ -135,6 +138,8 @@ async def collect_news() -> list[dict]:
                         summary = entry.get("summary", "").strip()
                         if is_spam_entry(title, summary):
                             continue
+                        if corroborating_block:
+                            summary = (summary + corroborating_block).strip()
                             
                         published_time = None
                         if hasattr(entry, 'published_parsed') and entry.published_parsed:

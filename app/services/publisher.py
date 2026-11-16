@@ -220,7 +220,7 @@ async def _run_news_pipeline(force: bool = False) -> dict:
         via_google = [n for n in new_articles if not n.get("is_trend") and "news.google.com" in n.get("link", "")]
         if trend_items:
             batch.append(trend_items[0])
-        for candidate in direct[:6] + via_google[:4]:
+        for candidate in direct[:15] + via_google[:4]:
             if len(batch) >= wanted:
                 break
             checked += 1
@@ -230,8 +230,9 @@ async def _run_news_pipeline(force: bool = False) -> dict:
                 batch.append(candidate)
         logger.info(f"Readable source found for {len(batch)} of {checked} checked stories.")
         if len(batch) < wanted and new_articles:
-            # Fill remaining batch slots from newest fresh stories so the pipeline never stalls
-            for n in new_articles:
+            # Prefer direct publisher articles or corroborated trend items over bare Google redirect links
+            preferred = direct + [t for t in trend_items if "Corroborating live headlines:" in (t.get("summary") or "")] + new_articles
+            for n in preferred:
                 if n not in batch:
                     batch.append(n)
                 if len(batch) >= wanted:

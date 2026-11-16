@@ -85,6 +85,10 @@ MIN_SOURCE_WORDS = 150  # below this, Gemini must research the story with Google
 
 
 def _build_prompt(title: str, summary: str, source_url: str, source_text: str, use_search: bool) -> str:
+    from datetime import datetime, timezone
+    now_utc = datetime.now(timezone.utc)
+    today_str = now_utc.strftime("%B %d, %Y")
+    month_year = now_utc.strftime("%B %Y")
     if use_search or not source_text.strip():
         source_block = f"""Headline: {title}
 Publisher link: {source_url}
@@ -98,11 +102,13 @@ SOURCE ARTICLE TEXT:
 {source_text}
 \"\"\""""
 
-    return f"""You are a senior investigative news editor and SEO strategist at The American Chronicle, a high-CTR US national news publication.
+    return f"""TODAY'S DATE: {today_str} (Current Year: 2026). All current news events take place in {month_year}; never write 2024 or 2025 as the current year.
+
+You are a senior investigative news editor and SEO strategist at The American Chronicle, a high-CTR US national news publication.
 Read the news dispatch below and write a completely ORIGINAL, comprehensive, deeply engaging, SEO-optimized news article (strictly 650 to 1,000 words).
 
 ACCURACY & CONTEXT RULES:
-- Anchor the report in the exact real-world event described in the headline, summary, and source text.
+- Anchor the report strictly in TODAY'S DATE ({today_str}, November 2026 / current month) and the exact real-world event described in the headline, summary, and source text. Never confuse 2024/2025 rumors with today's breaking news.
 - Never fabricate fake quotes or false scores/numbers. When expanding to 650-1,000 words, add verified institutional, historical, legal, economic, or industry background context, explain why the story matters to American readers, and outline what happens next.
 - Do not copy sentences from the source; rewrite completely in your own authoritative journalistic voice to pass 100% plagiarism checks.
 
