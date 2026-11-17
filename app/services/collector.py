@@ -83,6 +83,82 @@ def is_spam_entry(title: str, summary: str) -> bool:
         return True
     return False
 
+async def _collect_direct_google_trends(client: httpx.AsyncClient) -> list[dict]:
+    """Extracts direct publisher URLs and corroborating headlines from Google Trends US RSS."""
+    import xml.etree.ElementTree as ET
+    from email.utils import parsedate_to_datetime
+    from app.routers.frontend import TRENDS_RSS_URL, _traffic_value, _is_junk_trend
+
+    direct_trends = []
+    try:
+        resp = await client.get(
+            TRENDS_RSS_URL,
+            headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0 Safari/537.36"},
+            timeout=10.0,
+            follow_redirects=True,
+        )
+        if resp.status_code != 200:
+            return []
+        root = ET.fromstring(resp.content)
+        candidates = []
+        for item in root.findall(".//item"):
+            term = (item.findtext("title") or "").strip()
+            if _is_junk_trend(term):
+                continue
+            traffic_str = ""
+            news_items = []
+            for child in item:
+                if child.tag.endswith("approx_traffic"):
+                    traffic_str = child.text or ""
+                elif child.tag.endswith("news_item"):
+                    n_title, n_url, n_pic = "", "", None
+                    for sub in child:
+                        if sub.tag.endswith("news_item_title"):
+                            n_title = (sub.text or "").strip()
+                        elif sub.tag.endswith("news_item_url"):
+                            n_url = (sub.text or "").strip()
+                        elif sub.tag.endswith("news_item_picture"):
+                            n_pic = (sub.text or "").strip() or None
+                    if n_title and n_url:
+                        news_items.append((n_title, n_url, n_pic))
+            if not news_items:
+                continue
+            vol = _traffic_value(traffic_str)
+            pub_dt = None
+            raw_pub = (item.findtext("pubDate") or "").strip()
+            if raw_pub:
+                try:
+                    pub_dt = parsedate_to_datetime(raw_pub).astimezone(timezone.utc)
+                except Exception:
+                    pub_dt = None
+            candidates.append((vol, term, news_items, pub_dt))
+        candidates.sort(key=lambda x: x[0], reverse=True)
+        for _, term, news_items, pub_dt in candidates:
+            titles = [nt for nt, _, _ in news_items]
+            summary = f"Trending US Google Search: {term}. Corroborating live headlines: " + " | ".join(titles)
+            first_title, first_url, first_pic = None, None, None
+            for nt, nu, np in news_items:
+                if not is_spam_entry(nt, term):
+                    first_title, first_url, first_pic = nt, nu, np
+                    break
+            if not first_title:
+                continue
+            direct_trends.append({
+                "title": first_title,
+                "link": first_url,
+                "summary": summary,
+                "published": pub_dt or datetime.now(timezone.utc),
+                "image_url": first_pic,
+                "is_trend": True,
+                "trend_term": term,
+            })
+            if len(direct_trends) >= 8:
+                break
+    except Exception as e:
+        logger.warning(f"Direct Google Trends RSS extraction failed: {e}")
+    return direct_trends
+
+
 async def collect_news() -> list[dict]:
     """
     Fetches raw news from predefined RSS feeds AND live US Google Trends asynchronously.
@@ -107,7 +183,11 @@ async def collect_news() -> list[dict]:
         async with httpx.AsyncClient() as client:
             all_urls = [url for _, url in trend_feeds] + list(RSS_FEEDS)
             tasks = [fetch_feed(url, client) for url in all_urls]
-            results = await asyncio.gather(*tasks, return_exceptions=True)
+            gathered = await asyncio.gather(_collect_direct_google_trends(client), *tasks, return_exceptions=True)
+            direct_trends = gathered[0]
+            results = gathered[1:]
+            if isinstance(direct_trends, list) and direct_trends:
+                raw_news.extend(direct_trends)
 
             for idx, parsed in enumerate(results):
                 is_trend_feed = idx < len(trend_feeds)

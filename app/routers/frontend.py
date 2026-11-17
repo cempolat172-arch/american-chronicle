@@ -18,19 +18,32 @@ _cached_trends_time = 0
 _cached_trend_links = None
 _cached_trend_links_time = 0
 
-# Fallback = real Google Trends US searches (Nov 16, 2026), used if the live feed is unreachable
+# Fallback = real Google Trends US searches (Nov 17, 2026), used if the live feed is unreachable
 BASELINE_TRENDS = [
-    "ula vulcan rocket failure amazon satellites",
+    "chase bank outage online banking down",
+    "robert pattinson james bond 007 denis villeneuve",
+    "washington dc dirty bomb intelligence alert",
+    "trump xi summit ai chip export tensions",
+    "nhtsa waymo recall query school bus probe",
     "gm ev brake recall cadillac lyriq blazer ev",
-    "nasa voyager 1 one light day milestone",
-    "mauricio pochettino manchester united usmnt",
-    "honda stop start engine nhtsa investigation",
-    "faa nationwide ground stop flight delays",
-    "bmw park outside fire recall 720000 vehicles",
-    "spacex starship flight 15 tower catch",
+    "ice california modesto protest investigation",
+    "nvidia ceo jensen huang board investigation",
 ]
 TRENDS_RSS_URL = "https://trends.google.com/trending/rss?geo=US"
 MAX_TRENDS = 10
+
+_JUNK_TREND_TOKENS = (
+    "friendlies", "boxeo", "tahiti", "cook islands", "ban vs", "weather ", "live stream"
+)
+
+
+def _is_junk_trend(term: str) -> bool:
+    t = (term or "").strip().lower()
+    if not t:
+        return True
+    if " " not in t and len(t) < 4:
+        return True
+    return any(tok in t for tok in _JUNK_TREND_TOKENS)
 
 
 def _traffic_value(text: str) -> int:
@@ -67,13 +80,24 @@ def get_live_trends():
                 "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
             })
         if resp.status_code == 200:
-            line = next((l for l in resp.text.splitlines() if "wrb.fr" in l), None)
-            if line:
-                rows = json.loads(json.loads(line)[0][2])[1]
+            rows = None
+            for line in resp.text.splitlines():
+                if "wrb.fr" not in line:
+                    continue
+                try:
+                    outer = json.loads(line)
+                    if isinstance(outer, list) and outer and isinstance(outer[0], list) and len(outer[0]) > 2 and isinstance(outer[0][2], str):
+                        parsed_inner = json.loads(outer[0][2])
+                        if isinstance(parsed_inner, list) and len(parsed_inner) > 1 and isinstance(parsed_inner[1], list):
+                            rows = parsed_inner[1]
+                            break
+                except Exception:
+                    continue
+            if rows:
                 ranked = sorted(((r[0], r[6] or 0) for r in rows if r and r[0]), key=lambda x: x[1], reverse=True)
                 trends = []
                 for term, _ in ranked:
-                    if term.lower() not in [t.lower() for t in trends]:
+                    if not _is_junk_trend(term) and term.lower() not in [t.lower() for t in trends]:
                         trends.append(term)
                 if trends:
                     _cached_trends = trends[:MAX_TRENDS]
@@ -98,8 +122,9 @@ def get_live_trends():
                 for child in item:
                     if child.tag.endswith("approx_traffic"):
                         traffic = child.text or ""
-                if title:
-                    items.append((title, _traffic_value(traffic)))
+                vol = _traffic_value(traffic)
+                if title and vol >= 200 and not _is_junk_trend(title):
+                    items.append((title, vol))
             items.sort(key=lambda x: x[1], reverse=True)
             trends = []
             for title, _ in items:

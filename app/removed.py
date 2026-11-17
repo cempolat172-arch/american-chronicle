@@ -8,4 +8,8 @@ REMOVED_SLUGS = {
     "shockwave-lindsay-clancy-trial-date-set-for-march-in-duxbury-tragedy",
     "exclusive-robert-pattinson-james-bond-casting-confirmed-as-the-new-007-era-begins",
     "henry-cavill-superman-return-actor-breaks-silence-on-dc-exit-and-james-gunn-reboot",
+    # Low-value livestream / non-US fallback spam from Nov 17, 2026 get_live_trends crash
+    "breaking-brazil-vs-singapore-live-stream-available-free-on-youtube-tv-today",
+    "breaking-tahiti-vs-cook-islands-clash-highlights-oceania-football-resurgence",
+    "shockwave-peet-peera-death-confirmed-as-thai-pop-star-found-dead-in-bangkok",
 }

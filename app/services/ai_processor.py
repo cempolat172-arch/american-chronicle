@@ -109,6 +109,7 @@ Read the news dispatch below and write a completely ORIGINAL, comprehensive, dee
 
 ACCURACY & CONTEXT RULES:
 - Anchor the report strictly in TODAY'S DATE ({today_str}, November 2026 / current month) and the exact real-world event described in the headline, summary, and source text. Never confuse 2024/2025 rumors with today's breaking news.
+- Never write livestream promo articles ("Live Stream Available Free", "Where to Watch", "How to Watch on TV"); focus strictly on factual news reporting and analysis.
 - Never fabricate fake quotes or false scores/numbers. When expanding to 650-1,000 words, add verified institutional, historical, legal, economic, or industry background context, explain why the story matters to American readers, and outline what happens next.
 - Do not copy sentences from the source; rewrite completely in your own authoritative journalistic voice to pass 100% plagiarism checks.
 
@@ -341,6 +342,10 @@ async def process_article_with_ai(raw_news: dict, source: Optional[dict] = None)
         return None
 
     ai_title = (result.get("title") or title).strip()
+    from app.services.collector import is_spam_entry
+    if is_spam_entry(ai_title, result.get("seo_description", "")):
+        logger.warning(f"AI generated spam/stream title, skipped: '{ai_title}'")
+        return None
     is_bizarre = bool(result.get("is_bizarre", False))
     keywords = result.get("keywords") or []
     if isinstance(keywords, str):
