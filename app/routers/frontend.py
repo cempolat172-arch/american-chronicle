@@ -18,16 +18,16 @@ _cached_trends_time = 0
 _cached_trend_links = None
 _cached_trend_links_time = 0
 
-# Fallback = real Google Trends US searches (Nov 17, 2026), used if the live feed is unreachable
+# Fallback = real Google Trends US searches (Nov 19, 2026), used if the live feed is unreachable
 BASELINE_TRENDS = [
-    "chase bank outage online banking down",
-    "robert pattinson james bond 007 denis villeneuve",
-    "washington dc dirty bomb intelligence alert",
-    "trump xi summit ai chip export tensions",
-    "nhtsa waymo recall query school bus probe",
+    "toyota chr ev recall regenerative braking power loss",
+    "pew poll trump ukraine russia policy summit",
+    "best buy q3 earnings pokemon collectibles craze",
+    "us housing market sales 25 year low mortgage rates",
+    "crimean bridge drone strikes third time in a week",
+    "honda 635000 power steering recall stop start probe",
     "gm ev brake recall cadillac lyriq blazer ev",
-    "ice california modesto protest investigation",
-    "nvidia ceo jensen huang board investigation",
+    "stephen a smith lakers nba comments",
 ]
 TRENDS_RSS_URL = "https://trends.google.com/trending/rss?geo=US"
 MAX_TRENDS = 10
