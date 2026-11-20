@@ -94,6 +94,10 @@ class HeadMethodMiddleware(BaseHTTPMiddleware):
 
 app.add_middleware(HeadMethodMiddleware)
 
+# Compress HTML/JSON/XML responses: cuts outgoing bandwidth from Render by roughly 70-85%
+from starlette.middleware.gzip import GZipMiddleware
+app.add_middleware(GZipMiddleware, minimum_size=1000)
+
 from fastapi.staticfiles import StaticFiles
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
