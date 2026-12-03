@@ -18,16 +18,16 @@ _cached_trends_time = 0
 _cached_trend_links = None
 _cached_trend_links_time = 0
 
-# Fallback = real Google Trends US searches (Nov 19, 2026), used if the live feed is unreachable
+# Fallback = real Google Trends US searches (Dec 3, 2026), used if the live feed is unreachable
 BASELINE_TRENDS = [
-    "toyota chr ev recall regenerative braking power loss",
-    "pew poll trump ukraine russia policy summit",
-    "best buy q3 earnings pokemon collectibles craze",
-    "us housing market sales 25 year low mortgage rates",
-    "crimean bridge drone strikes third time in a week",
-    "honda 635000 power steering recall stop start probe",
-    "gm ev brake recall cadillac lyriq blazer ev",
-    "stephen a smith lakers nba comments",
+    "ford escape bronco sport 704000 carbon monoxide recall",
+    "jeep grand cherokee 261000 brake booster nhtsa probe",
+    "us tech stocks bear market ai correction fed rates",
+    "uncrustables shortage smuckers frozen snacks",
+    "youtube tv price increase 7 dollar hike",
+    "california winter storm el nino rain totals",
+    "desean jackson bethune cookman football coach",
+    "nidal hasan supreme court appeal army execution",
 ]
 TRENDS_RSS_URL = "https://trends.google.com/trending/rss?geo=US"
 MAX_TRENDS = 10
