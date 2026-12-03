@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Canlı Trafik Kaynakları — The American Chronicle</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-alt: #1e293b;
+      --border: #273549;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 1.5rem 1rem 3rem;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 0.25rem 0 0;
+      color: var(--muted);
+      font-size: 0.875rem;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.45rem 0.85rem;
+      border-radius: 0.5rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--surface-alt); }
+    .btn.active {
+      background: var(--accent);
+      color: #082f49;
+      border-color: var(--accent);
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 1.15rem 1.25rem;
+    }
+    .kpi-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+    .kpi-value {
+      font-size: 1.8rem;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+    .kpi-note {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.25rem;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    h2 {
+      margin: 0 0 0.85rem;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+    .bar-row {
+      margin-bottom: 0.75rem;
+    }
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      margin-bottom: 0.25rem;
+    }
+    .bar-track {
+      height: 10px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #34d399);
+    }
+    .pill {
+      display: inline-block;
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: var(--surface-alt);
+      color: var(--accent);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .pill-green { color: var(--green); }
+    .pill-amber { color: var(--amber); }
+    .empty {
+      color: var(--muted);
+      font-size: 0.9rem;
+      padding: 0.75rem 0;
+    }
+
+    /* Accessible responsive data table with container queries */
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      max-block-size: min(460px, 70vh);
+      container-type: inline-size;
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+    }
+    .table-wrapper:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.86rem;
+    }
+    caption {
+      text-align: left;
+      padding: 0.6rem 0.75rem;
+      font-weight: 700;
+      color: var(--muted);
+      font-size: 0.8rem;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    thead {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+      background: var(--surface-alt);
+    }
+    th, td {
+      padding: 0.55rem 0.75rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    thead th {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    tbody th {
+      position: sticky;
+      inset-inline-start: 0;
+      background: var(--surface);
+      font-weight: 600;
+      z-index: 1;
+    }
+    tbody tr:hover td,
+    tbody tr:hover th {
+      background: #172033;
+    }
+    .path-link {
+      color: var(--text);
+      text-decoration: none;
+      word-break: break-word;
+    }
+    .path-link:hover {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
+    @container (width < 580px) {
+      table, thead, tbody, tr, th, td { display: block; }
+      thead { display: none; }
+      tr {
+        margin: 0.65rem;
+        border: 1px solid var(--border);
+        border-radius: 0.5rem;
+        overflow: hidden;
+      }
+      tbody th {
+        position: sticky;
+        inset-block-start: 0;
+        background: var(--surface-alt);
+        border-bottom: 1px solid var(--border);
+      }
+      td::before {
+        content: attr(data-label) ": ";
+        font-weight: 700;
+        color: var(--muted);
+      }
+    }
+
+    .utm-box {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.65rem;
+      margin-top: 0.75rem;
+    }
+    input, select {
+      width: 100%;
+      padding: 0.5rem 0.65rem;
+      border-radius: 0.45rem;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.85rem;
+    }
+    .utm-result {
+      margin-top: 0.75rem;
+      padding: 0.65rem;
+      border-radius: 0.45rem;
+      background: var(--bg);
+      border: 1px dashed var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+      word-break: break-all;
+      color: var(--green);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Canlı Trafik Kaynakları — The American Chronicle</h1>
+        <p class="subtitle">Sunucu taraflı gerçek zamanlı kaynak takibi (reklam engelleyicilere takılmaz, botlar otomatik ayrıştırılır)</p>
+      </div>
+      <nav class="controls" aria-label="Zaman aralığı">
+        <a class="btn {% if hours == 24 %}active{% endif %}" href="/admin/traffic?key={{ api_key }}&hours=24">Son 24 Saat</a>
+        <a class="btn {% if hours == 168 %}active{% endif %}" href="/admin/traffic?key={{ api_key }}&hours=168">Son 7 Gün</a>
+        <a class="btn {% if hours == 336 %}active{% endif %}" href="/admin/traffic?key={{ api_key }}&hours=336">Son 14 Gün</a>
+        <a class="btn" href="/admin/traffic?key={{ api_key }}&hours={{ hours }}">Yenile</a>
+        <a class="btn" href="/" target="_blank">Siteyi Aç</a>
+      </nav>
+    </header>
+
+    <section class="kpi-grid" aria-label="Özet metrikler">
+      <div class="card">
+        <div class="kpi-label">Dış Kaynaklı Ziyaret</div>
+        <div class="kpi-value" style="color: var(--green);">{{ stats.external_landings }}</div>
+        <div class="kpi-note">Google, X, Bing, Direct vb. girişler</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Toplam Gerçek Sayfa Görüntüleme</div>
+        <div class="kpi-value">{{ stats.total_human_views }}</div>
+        <div class="kpi-note">{{ stats.internal_views }} site içi geçiş dahil</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">En Büyük Kaynak Kanalı</div>
+        <div class="kpi-value" style="font-size: 1.25rem; color: var(--accent);">{{ stats.top_channel }}</div>
+        <div class="kpi-note">Mobil: {{ stats.devices.Mobile }} · Masaüstü: {{ stats.devices.Desktop }}</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Arama Motoru Bot Taraması</div>
+        <div class="kpi-value" style="color: var(--amber);">{{ stats.total_bot_hits }}</div>
+        <div class="kpi-note">Googlebot / Bingbot vb. (gerçek trafikten ayrı)</div>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2>Kitle Nereden Geliyor? (Trafik Kanalları)</h2>
+        {% if stats.channels %}
+          {% for c in stats.channels %}
+          <div class="bar-row">
+            <div class="bar-meta">
+              <strong>{{ c.channel }}</strong>
+              <span>{{ c.count }} giriş (%{{ c.pct }})</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width: {{ c.pct }}%;"></div>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <p class="empty">Bu zaman aralığında henüz dış kaynaklı ziyaret kaydedilmedi. Sistem şu andan itibaren her gerçek girişi anlık olarak kaydeder.</p>
+        {% endif %}
+      </section>
+
+      <section class="card">
+        <h2>Bölge / Dil &amp; Arama Motoru Botları</h2>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+          <div>
+            <div class="kpi-label">Ziyaretçi Bölgeleri</div>
+            {% if stats.countries %}
+              {% for ct in stats.countries %}
+              <div style="display:flex; justify-content:space-between; padding:0.25rem 0; border-bottom:1px solid var(--border); font-size:0.86rem;">
+                <span>{{ ct.country }}</span>
+                <strong>{{ ct.count }}</strong>
+              </div>
+              {% endfor %}
+            {% else %}
+              <p class="empty">Veri yok</p>
+            {% endif %}
+          </div>
+          <div>
+            <div class="kpi-label">Siteyi Tarayan Botlar</div>
+            {% if stats.bots %}
+              {% for b in stats.bots %}
+              <div style="display:flex; justify-content:space-between; padding:0.25rem 0; border-bottom:1px solid var(--border); font-size:0.86rem;">
+                <span>{{ b.bot_name }}</span>
+                <strong style="color: var(--amber);">{{ b.count }}</strong>
+              </div>
+              {% endfor %}
+            {% else %}
+              <p class="empty">Henüz bot taraması yok</p>
+            {% endif %}
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2 id="ref-heading">Trafik Gönderen Siteler (Referer Domainleri)</h2>
+        {% if stats.top_referers %}
+        <div tabindex="0" role="region" aria-labelledby="ref-heading" class="table-wrapper">
+          <table>
+            <caption>Dış sitelerden gelen tıklamalar</caption>
+            <thead>
+              <tr>
+                <th>Site / Kaynak</th>
+                <th>Kanal</th>
+                <th>Ziyaret</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for r in stats.top_referers %}
+              <tr>
+                <th>{{ r.host }}</th>
+                <td data-label="Kanal"><span class="pill">{{ r.channel }}</span></td>
+                <td data-label="Ziyaret"><strong>{{ r.count }}</strong></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+          <p class="empty">Henüz harici referer domaini yakalanmadı.</p>
+        {% endif %}
+      </section>
+
+      <section class="card">
+        <h2 id="pages-heading">En Çok Okunan Sayfalar ve Ana Kaynağı</h2>
+        {% if stats.top_pages %}
+        <div tabindex="0" role="region" aria-labelledby="pages-heading" class="table-wrapper">
+          <table>
+            <caption>Sayfa bazlı ziyaret ve ana kaynak</caption>
+            <thead>
+              <tr>
+                <th>Sayfa</th>
+                <th>Ana Kaynak</th>
+                <th>Görüntüleme</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for p in stats.top_pages %}
+              <tr>
+                <th><a class="path-link" href="{{ p.path }}" target="_blank">{{ p.path }}</a></th>
+                <td data-label="Ana Kaynak"><span class="pill pill-green">{{ p.top_channel }}</span></td>
+                <td data-label="Görüntüleme"><strong>{{ p.views }}</strong></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+          <p class="empty">Henüz sayfa görüntüleme verisi yok.</p>
+        {% endif %}
+      </section>
+    </div>
+
+    <section class="card" style="margin-bottom: 1.5rem;">
+      <h2 id="live-heading">Canlı Son 40 Gerçek Ziyaret (TR Saati)</h2>
+      {% if stats.recent_visits %}
+      <div tabindex="0" role="region" aria-labelledby="live-heading" class="table-wrapper">
+        <table>
+          <caption>En son gelen gerçek kullanıcı hareketleri</caption>
+          <thead>
+            <tr>
+              <th>Saat (TR)</th>
+              <th>Kaynak Kanalı</th>
+              <th>Geldiği Yer / UTM</th>
+              <th>Açtığı Sayfa</th>
+              <th>Cihaz</th>
+              <th>Bölge</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for v in stats.recent_visits %}
+            <tr>
+              <th>{{ v.time_tr }}</th>
+              <td data-label="Kanal"><span class="pill">{{ v.channel }}</span></td>
+              <td data-label="Geldiği Yer">{{ v.source_detail }}</td>
+              <td data-label="Sayfa"><a class="path-link" href="{{ v.path }}" target="_blank">{{ v.path }}</a></td>
+              <td data-label="Cihaz">{{ v.device }}</td>
+              <td data-label="Bölge">{{ v.country }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <p class="empty">Henüz canlı ziyaret kaydı oluşmadı. Bir sayfayı açtığınızda burada saniyeler içinde görünecektir.</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <h2>Hızlı Takip Linki (UTM) Oluşturucu</h2>
+      <p class="subtitle">X, Instagram, WhatsApp, Reddit veya başka bir yerde link paylaşırken buradan oluşturursanız tıklayan herkesin kaynağı hem burada hem Google Analytics'te %100 görünür.</p>
+      <div class="utm-box">
+        <div>
+          <label for="utm-url" class="kpi-label" style="display:block;">Haber / Site Linki</label>
+          <input id="utm-url" type="url" value="https://theuschronicle.com/">
+        </div>
+        <div>
+          <label for="utm-src" class="kpi-label" style="display:block;">Paylaşacağınız Platform</label>
+          <select id="utm-src">
+            <option value="x">X (Twitter)</option>
+            <option value="facebook">Facebook</option>
+            <option value="instagram">Instagram</option>
+            <option value="reddit">Reddit</option>
+            <option value="flipboard">Flipboard</option>
+            <option value="whatsapp">WhatsApp / Telegram</option>
+          </select>
+        </div>
+        <div style="display:flex; align-items:flex-end;">
+          <button type="button" class="btn active" id="copy-utm" style="width:100%; justify-content:center;">Takip Linkini Kopyala</button>
+        </div>
+      </div>
+      <div class="utm-result" id="utm-out">https://theuschronicle.com/?utm_source=x&utm_medium=social</div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      var urlInput = document.getElementById('utm-url');
+      var srcSelect = document.getElementById('utm-src');
+      var out = document.getElementById('utm-out');
+      var copyBtn = document.getElementById('copy-utm');
+
+      function updateLink() {
+        try {
+          var u = new URL(urlInput.value.trim() || 'https://theuschronicle.com/');
+          u.searchParams.set('utm_source', srcSelect.value);
+          u.searchParams.set('utm_medium', 'social');
+          out.textContent = u.toString();
+        } catch (e) {
+          out.textContent = 'Geçerli bir https:// adresi girin';
+        }
+      }
+      urlInput.addEventListener('input', updateLink);
+      srcSelect.addEventListener('change', updateLink);
+      copyBtn.addEventListener('click', function () {
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(out.textContent).then(function () {
+            copyBtn.textContent = 'Kopyalandı!';
+            setTimeout(function () { copyBtn.textContent = 'Takip Linkini Kopyala'; }, 1500);
+          });
+        }
+      });
+      updateLink();
+    })();
+  </script>
+</body>
+</html>

@@ -9,8 +9,24 @@
       gtag('js', new Date());
 
       gtag('config', 'G-KQZLY1ZF6Y');
+      (function () {
+        try {
+          var ref = document.referrer || '';
+          var params = new URLSearchParams(window.location.search);
+          var utmSource = params.get('utm_source') || '';
+          var refHost = ref ? (new URL(ref)).hostname.toLowerCase() : '';
+          if (utmSource || (refHost && refHost.indexOf('theuschronicle.com') === -1)) {
+            gtag('event', 'traffic_source_detected', {
+              referrer_host: refHost || 'direct',
+              utm_source: utmSource || 'none',
+              utm_medium: params.get('utm_medium') || 'none'
+            });
+          }
+        } catch (e) {}
+      })();
     </script>
     <meta charset="UTF-8">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="msvalidate.01" content="E3FF624E8656F98CFABD1F92D1AD5FF5" />
     <title>The American Chronicle - Latest News & Exclusives</title>

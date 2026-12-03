@@ -94,6 +94,29 @@ class HeadMethodMiddleware(BaseHTTPMiddleware):
 
 app.add_middleware(HeadMethodMiddleware)
 
+
+class TrafficTrackingMiddleware(BaseHTTPMiddleware):
+    """Records lightweight, non-blocking traffic source & referrer data for public HTML pages."""
+    async def dispatch(self, request, call_next):
+        is_get = request.method == "GET"
+        response = await call_next(request)
+        if is_get and response.status_code < 400:
+            path = request.url.path
+            from app.services.traffic import should_track_path, extract_country, record_visit_sync
+            if should_track_path(path):
+                import asyncio
+                referer = request.headers.get("referer", "")
+                ua = request.headers.get("user-agent", "")
+                utm_source = request.query_params.get("utm_source", "")
+                utm_medium = request.query_params.get("utm_medium", "")
+                country = extract_country(request.headers)
+                asyncio.get_running_loop().run_in_executor(
+                    None, record_visit_sync, path, referer, ua, utm_source, utm_medium, country
+                )
+        return response
+
+app.add_middleware(TrafficTrackingMiddleware)
+
 # Compress HTML/JSON/XML responses: cuts outgoing bandwidth from Render by roughly 70-85%
 from starlette.middleware.gzip import GZipMiddleware
 app.add_middleware(GZipMiddleware, minimum_size=1000)

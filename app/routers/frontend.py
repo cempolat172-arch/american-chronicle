@@ -550,9 +550,13 @@ def generate_rss_feed(request: Request, db: Session = Depends(get_db)):
         safe_title = raw_title.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
         safe_desc = (article.seo_description or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
+        article_link = f"{base_url}/article/{article.slug}"
+        if not is_google:
+            article_link += "?utm_source=social_rss&amp;utm_medium=social&amp;utm_campaign=auto_feed"
+
         xml_content += '    <item>\n'
         xml_content += f'      <title>{safe_title}</title>\n'
-        xml_content += f'      <link>{base_url}/article/{article.slug}</link>\n'
+        xml_content += f'      <link>{article_link}</link>\n'
         xml_content += f'      <guid isPermaLink="true">{base_url}/article/{article.slug}</guid>\n'
         xml_content += f'      <pubDate>{rfc2822_date}</pubDate>\n'
         xml_content += f'      <description>{safe_desc}</description>\n'
@@ -688,6 +692,43 @@ def generate_sitemap_index():
     return Response(content=xml_content, media_type="application/xml")
 
 
+@router.get("/admin/traffic")
+def traffic_dashboard(request: Request, key: str = "", hours: int = 24, db: Session = Depends(get_db)):
+    """Private live traffic source & referrer dashboard protected by AUTOMATION_API_KEY."""
+    import hmac
+    from app.config import settings
+    from app.services.traffic import get_traffic_summary
+
+    expected = settings.AUTOMATION_API_KEY or ""
+    if not expected or not hmac.compare_digest(key or "", expected):
+        raise HTTPException(status_code=401, detail="Yetkisiz erişim. Geçerli bir ?key= parametresi gerekir.")
+
+    stats = get_traffic_summary(db, hours=hours)
+    resp = templates.TemplateResponse(
+        request,
+        "traffic_dashboard.html",
+        {"stats": stats, "api_key": key, "hours": stats["hours"]},
+    )
+    resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    resp.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return resp
+
+
+@router.get("/api/traffic/stats")
+def traffic_stats_api(request: Request, key: str = "", hours: int = 24, db: Session = Depends(get_db)):
+    """Private JSON summary of incoming traffic sources."""
+    import hmac
+    from app.config import settings
+    from app.services.traffic import get_traffic_summary
+
+    provided = key or request.headers.get("x-api-key") or ""
+    expected = settings.AUTOMATION_API_KEY or ""
+    if not expected or not hmac.compare_digest(provided, expected):
+        raise HTTPException(status_code=401, detail="Yetkisiz erişim.")
+
+    return get_traffic_summary(db, hours=hours)
+
+
 @router.get("/robots.txt")
 def get_robots_txt():
     """
@@ -695,6 +736,7 @@ def get_robots_txt():
     """
     robots_content = """User-agent: *
 Allow: /
+Disallow: /admin/
 
 Sitemap: https://theuschronicle.com/sitemap.xml
 Sitemap: https://theuschronicle.com/news-sitemap.xml

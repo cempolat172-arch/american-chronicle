@@ -40,3 +40,21 @@ class ArticleImage(Base):
     data = Column(LargeBinary, nullable=False)
     content_type = Column(String, nullable=False, default="image/jpeg")
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class TrafficVisit(Base):
+    """Lightweight privacy-friendly traffic source & crawler log (pruned after 14 days)."""
+    __tablename__ = "traffic_visits"
+
+    id = Column(Integer, primary_key=True, index=True)
+    visited_at = Column(DateTime(timezone=True), server_default=func.now(), index=True)
+    path = Column(String(300), nullable=False, index=True)
+    channel = Column(String(64), nullable=False, index=True)
+    referer_host = Column(String(200), nullable=True, index=True)
+    referer_url = Column(String(300), nullable=True)
+    utm_source = Column(String(100), nullable=True)
+    utm_medium = Column(String(100), nullable=True)
+    country = Column(String(32), nullable=True)
+    device = Column(String(20), nullable=False, default="Desktop")
+    is_bot = Column(Boolean, nullable=False, default=False, index=True)
+    bot_name = Column(String(64), nullable=True)
