@@ -9,6 +9,8 @@ class Settings(BaseSettings):
     # Automated publishing pace: 1 article every 30 minutes (keeps quality up and Render bandwidth within the free tier)
     ARTICLE_INTERVAL_MINUTES: int = 30
     ARTICLES_PER_RUN: int = 1
+    # Google AdSense publisher id, e.g. "ca-pub-1234567890123456". Empty = no ads code on the site.
+    ADSENSE_CLIENT: Optional[str] = None
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 

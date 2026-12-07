@@ -33,6 +33,10 @@
         .legal-content p { margin-bottom: 1.2rem; line-height: 1.8; color: #333; }
         .legal-content h2 { font-size: 1.5rem; font-weight: 700; margin-top: 2rem; margin-bottom: 1rem; border-bottom: 1px solid #ccc; padding-bottom: 0.5rem; }
     </style>
+    {% if ADSENSE_CLIENT %}
+    <meta name="google-adsense-account" content="{{ ADSENSE_CLIENT }}">
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ ADSENSE_CLIENT }}" crossorigin="anonymous"></script>
+    {% endif %}
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-gray-300">
     

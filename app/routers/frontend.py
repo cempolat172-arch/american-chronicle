@@ -225,6 +225,20 @@ router = APIRouter(tags=["frontend"])
 
 templates = Jinja2Templates(directory="app/templates")
 
+from app.config import settings as _settings
+_ADSENSE = (_settings.ADSENSE_CLIENT or "").strip() or None
+templates.env.globals["ADSENSE_CLIENT"] = _ADSENSE
+
+
+@router.get("/ads.txt")
+def ads_txt():
+    """Authorized Digital Sellers file required by Google AdSense."""
+    if not _ADSENSE:
+        raise HTTPException(status_code=404)
+    pub = _ADSENSE.replace("ca-", "", 1)
+    return Response(content=f"google.com, {pub}, DIRECT, f08c47fec0942fa0\n", media_type="text/plain",
+                    headers={"Cache-Control": "public, max-age=86400"})
+
 def _get_or_fetch_article_image(slug: str, db: Session):
     """Returns (image_bytes, media_type, fallback_url) from DB or on-demand upstream fetch."""
     from app.models import ArticleImage
