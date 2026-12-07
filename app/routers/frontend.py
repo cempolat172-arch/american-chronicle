@@ -225,17 +225,22 @@ router = APIRouter(tags=["frontend"])
 
 templates = Jinja2Templates(directory="app/templates")
 
-from app.config import settings as _settings
-_ADSENSE = (_settings.ADSENSE_CLIENT or "").strip() or None
-templates.env.globals["ADSENSE_CLIENT"] = _ADSENSE
+def _get_adsense_client() -> str | None:
+    import os
+    from app.config import settings as _settings
+    val = (os.getenv("ADSENSE_CLIENT") or getattr(_settings, "ADSENSE_CLIENT", "") or "").strip()
+    return val or None
+
+templates.env.globals["ADSENSE_CLIENT"] = _get_adsense_client()
 
 
 @router.get("/ads.txt")
 def ads_txt():
     """Authorized Digital Sellers file required by Google AdSense."""
-    if not _ADSENSE:
+    client = _get_adsense_client()
+    if not client:
         raise HTTPException(status_code=404)
-    pub = _ADSENSE.replace("ca-", "", 1)
+    pub = client.removeprefix("ca-")
     return Response(content=f"google.com, {pub}, DIRECT, f08c47fec0942fa0\n", media_type="text/plain",
                     headers={"Cache-Control": "public, max-age=86400"})
 
